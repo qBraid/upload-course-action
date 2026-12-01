@@ -26,6 +26,9 @@ uses: qBraid/upload-course-action@v0.1.0-beta
 
 ## [Unreleased]
 
+### Security
+- Bumped `certifi` to 2026.10.23 in `uv.lock` to fix GHSA-6q48-6c7w-9gw2 (Dependabot alert 13)
+
 ### Fixed
 - Fixed JSend response parsing in deploy and polling scripts to support `{status, data}` envelope format
 - Added guard in `action.yml` to fail early with a clear error when `course_custom_id` is empty after create/update step
