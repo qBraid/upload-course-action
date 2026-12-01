@@ -939,11 +939,13 @@ name = "upload-action-repo"
 version = "0.1.0b0"
 source = { editable = "." }
 dependencies = [
+    { name = "certifi" },
     { name = "nbformat" },
     { name = "pydantic" },
     { name = "qbraid-core" },
     { name = "requests" },
     { name = "tenacity" },
+    { name = "urllib3" },
 ]
 
 [package.optional-dependencies]
@@ -964,6 +966,7 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "black", marker = "extra == 'dev'" },
+    { name = "certifi", specifier = ">=2026.10.18" },
     { name = "isort", marker = "extra == 'dev'" },
     { name = "mock", marker = "extra == 'test'" },
     { name = "nbformat" },
@@ -977,6 +980,7 @@ requires-dist = [
     { name = "requests-mock", marker = "extra == 'test'" },
     { name = "ruff", marker = "extra == 'dev'" },
     { name = "tenacity" },
+    { name = "urllib3", specifier = ">=2.8.0" },
 ]
 provides-extras = ["test", "dev"]
 
