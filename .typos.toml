@@ -5,3 +5,4 @@ extend-exclude = ["uv.lock", ".venv", "htmlcov", ".pytest_cache"]
 qbraid = "qbraid"
 qbook = "qbook"
 certifi = "certifi"
+astroid = "astroid"

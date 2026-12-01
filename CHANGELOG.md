@@ -30,6 +30,7 @@ uses: qBraid/upload-course-action@v0.1.0-beta
 - Bumped `certifi` to 2026.10.23 in `uv.lock` to fix GHSA-6q48-6c7w-9gw2 (Dependabot alert 13)
 - Bumped `black` to 26.10.1 in `uv.lock` to fix CVE-2026-114134 (Dependabot alert 12)
 - Bumped `urllib3` to 2.8.0 in `uv.lock` to fix CVE-2026-97687 and CVE-2026-97688 (Dependabot alerts 10, 9)
+- Bumped `pylint` to 4.1.4 (and `astroid` to 4.3.4) in `uv.lock` to fix CVE-2026-114608 (Dependabot alert 14)
 
 ### Fixed
 - Fixed JSend response parsing in deploy and polling scripts to support `{status, data}` envelope format
