@@ -10,6 +10,10 @@ dependencies = [
     "qbraid-core",
     "pydantic",
     "tenacity",
+    # The action installs from these ranges, not from uv.lock.
+    # These minimum versions keep the patched certifi and urllib3 at run time.
+    "certifi>=2026.10.18",
+    "urllib3>=2.8.0",
 ]
 
 [project.optional-dependencies]
