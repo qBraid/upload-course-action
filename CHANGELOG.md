@@ -26,6 +26,10 @@ uses: qBraid/upload-course-action@v0.1.0-beta
 
 ## [Unreleased]
 
+### Security
+- Bumped `black` to 26.10.1 in `uv.lock` to fix CVE-2026-114134 (Dependabot alert 12)
+- Bumped `urllib3` to 2.8.0 in `uv.lock` to fix CVE-2026-97687 and CVE-2026-97688 (Dependabot alerts 10, 9)
+
 ### Fixed
 - Fixed JSend response parsing in deploy and polling scripts to support `{status, data}` envelope format
 - Added guard in `action.yml` to fail early with a clear error when `course_custom_id` is empty after create/update step
