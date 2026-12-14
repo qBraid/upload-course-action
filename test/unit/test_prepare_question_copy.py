@@ -253,3 +253,89 @@ def test_cli_rejects_non_object_mapping_without_traceback_or_writes(checkout, ma
     assert result.stderr.startswith("Cannot prepare question copy:")
     assert "Traceback" not in result.stderr
     assert originals == {path.name: path.read_bytes() for path in checkout.iterdir()}
+
+
+def test_source_ids_shorter_than_the_current_minimum_are_accepted(checkout):
+    mapping = {"questions": [{**MAPPING["questions"][0], "sourceCustomId": "prob-1"}]}
+    (checkout / "question-copy.json").write_text(json.dumps(mapping))
+    path = checkout / "chapter1.ipynb"
+    path.write_text(path.read_text().replace("source-question-mcq", "prob-1"))
+    prepare_copy(checkout, "course.json", "question-copy.json", write=True)
+    chapter = read(checkout, "course.json")["content"][0]
+    assert chapter["chapterQuestions"]["MCQ"][0] == "copied-question-mcq:0"
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+@pytest.mark.parametrize("ending", ["", "\n"])
+@pytest.mark.parametrize("ensure_ascii", [True, False])
+@pytest.mark.parametrize(
+    "layout",
+    [
+        {"indent": 1},
+        {"indent": 2},
+        {"indent": 4},
+        {"indent": "\t"},
+        {},
+        {"separators": (",", ":")},
+    ],
+)
+def test_write_changes_only_the_widget_text(
+    checkout, layout, ensure_ascii, ending, newline
+):
+    path = checkout / "section.ipynb"
+    notebook = json.loads(path.read_text())
+    notebook["cells"].append(nbformat.v4.new_markdown_cell("Schrödinger |ψ⟩"))
+    text = json.dumps(notebook, ensure_ascii=ensure_ascii, **layout) + ending
+    original = text.replace("\n", newline).encode("utf-8")
+    path.write_bytes(original)
+    prepare_copy(checkout, "course.json", "question-copy.json", write=True)
+    assert path.read_bytes() == original.replace(
+        b"source-question-frq", b"copied-question-frq"
+    )
+
+
+def test_unencodable_content_fails_before_any_file_changes(checkout):
+    path = checkout / "section.ipynb"
+    notebook = json.loads(path.read_text())
+    notebook["cells"].append(nbformat.v4.new_markdown_cell("ψ BROKEN"))
+    text = json.dumps(notebook, ensure_ascii=False)
+    path.write_text(text.replace("BROKEN", "\\ud83d"), encoding="utf-8")
+    originals = {item.name: item.read_bytes() for item in checkout.iterdir()}
+    with pytest.raises(ValueError):
+        prepare_copy(checkout, "course.json", "question-copy.json", write=True)
+    assert originals == {item.name: item.read_bytes() for item in checkout.iterdir()}
+
+
+def test_interrupted_write_keeps_files_whole_and_can_be_retried(checkout, monkeypatch):
+    originals = {item.name: item.read_bytes() for item in checkout.iterdir()}
+    replace = Path.replace
+
+    def fail_on_section(self, target):
+        if Path(target).name == "section.ipynb":
+            raise OSError("disk full")
+        return replace(self, target)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "replace", fail_on_section)
+        with pytest.raises(OSError, match="disk full"):
+            prepare_copy(checkout, "course.json", "question-copy.json", write=True)
+    assert {item.name for item in checkout.iterdir()} == set(originals)
+    assert (checkout / "section.ipynb").read_bytes() == originals["section.ipynb"]
+    assert prepare_copy(checkout, "course.json", "question-copy.json", write=True) == [
+        "section.ipynb",
+        "course.json",
+    ]
+    assert prepare_copy(checkout, "course.json", "question-copy.json") == []
+
+
+def test_certificate_settings_and_question_references_are_both_forwarded(checkout):
+    course = read(checkout, "course.json")
+    references = {"MCQ": ["copied-question-mcq:0"], "FRQ": []}
+    course["content"][0]["chapterQuestions"] = references
+    without_certificate = Course(**course).to_payload()
+    assert "certificateSettings" not in without_certificate
+    assert without_certificate["content"][0]["chapterQuestions"] == references
+    course["certificateSettings"] = {"enabled": True}
+    payload = Course(**course).to_payload()
+    assert payload["certificateSettings"] == {"enabled": True}
+    assert payload["content"][0]["chapterQuestions"] == references

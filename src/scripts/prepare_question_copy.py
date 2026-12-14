@@ -4,7 +4,10 @@
 
 import argparse
 import json
+import os
 import re
+import shutil
+import tempfile
 from collections import Counter
 from pathlib import Path
 from typing import Literal
@@ -17,12 +20,15 @@ PATTERNS = {
     for kind, marker in MARKERS.items()
 }
 CUSTOM_ID = r"^[\w.\-:]{10,200}$"
+# Older questions have IDs such as "quantum-1", which predate the length rule.
+# Accept any source ID that a notebook widget can hold.
+SOURCE_CUSTOM_ID = r"^[^'\"]+$"
 
 
 class CopiedQuestion(BaseModel):
     """The reference mapping returned by copy_qbook_questions."""
 
-    sourceCustomId: str = Field(pattern=CUSTOM_ID)
+    sourceCustomId: str = Field(pattern=SOURCE_CUSTOM_ID)
     customId: str = Field(pattern=CUSTOM_ID)
     type: Literal["mcq", "frq"]
 
@@ -105,6 +111,36 @@ def rewrite_notebook(
     return references, seen
 
 
+def encode_document(document: dict, original: bytes) -> bytes:
+    """Serialize JSON in the original file's layout to keep the PR diff small."""
+    text = original.decode("utf-8")
+    indent = re.match(r"\s*\{\r?\n([ \t]+)", text)
+    encoded = json.dumps(
+        document,
+        # An ASCII file may hold \u escapes; keep them instead of decoding them.
+        ensure_ascii=text.isascii(),
+        indent=indent.group(1) if indent else None,
+        separators=(",", ":") if not indent and '": ' not in text else None,
+    )
+    encoded += text[len(text.rstrip()) :].replace("\r\n", "\n")
+    if "\r\n" in text:
+        encoded = encoded.replace("\n", "\r\n")
+    return encoded.encode("utf-8")
+
+
+def replace_file(path: Path, content: bytes) -> None:
+    """Replace a file in one step, so a failed write leaves the original intact."""
+    descriptor, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    temporary = Path(name)
+    try:
+        with os.fdopen(descriptor, "wb") as file:
+            file.write(content)
+        shutil.copymode(path, temporary)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def prepare_copy(
     root: Path, course_json: str, mapping_file: str, *, write: bool = False
 ) -> list[str]:
@@ -150,11 +186,13 @@ def prepare_copy(
     if course != original_course:
         pending[course_path] = course
     if write:
-        for path, document in pending.items():
-            path.write_text(
-                json.dumps(document, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
-            )
+        # Encode every file first, so bad content fails before any file changes.
+        encoded = {
+            path: encode_document(document, path.read_bytes())
+            for path, document in pending.items()
+        }
+        for path, content in encoded.items():
+            replace_file(path, content)
     return [str(path.relative_to(root)) for path in pending]
 
 

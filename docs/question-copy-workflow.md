@@ -71,8 +71,9 @@ agent must verify destination question access before opening the PR.
 
 Merge the course PR and run its deployment workflow with:
 
-- A pinned Action revision containing this helper and the reference-preserving
-  validator. An older Action silently drops the reference fields.
+- An Action revision that preserves the reference fields. An older Action drops
+  them from the payload, but the redeployment still picks up copied questions
+  because the processor rebuilds the references from the notebooks.
 - `mode: update` and the existing destination `course-custom-id`.
 - The destination organization's API key from GitHub secrets.
 - `force-duplicate-questions: 'false'`.
@@ -83,9 +84,9 @@ environment to that preview's `/api/v1` URL. Point the qBook preview at the same
 API preview. Keep the normal workflow on the intended production or staging API.
 
 The Action must receive the complete course manifest. The helper-generated
-`chapterQuestions` and `sectionQuestions` fields survive validation and make a
-question-reference change visible to API redeployment detection. The processor
-then regenerates the lesson JSON from the merged repository commit.
+`chapterQuestions` and `sectionQuestions` fields survive validation and reach the
+API. The processor then regenerates the lesson JSON and rebuilds the MCQ and FRQ
+references from the notebooks in the merged repository commit.
 
 Open the deployed lesson and answer both copied question types. Rerun the
 deployment and confirm IDs and points remain unchanged. A processed status by
