@@ -43,7 +43,7 @@ jobs:
           HEADER_PATTERN="# Copyright (C)"
           MISSING_HEADERS=0
           while IFS= read -r file; do
-            if ! head -1 "$file" | grep -q "$HEADER_PATTERN"; then
+            if ! grep -q "$HEADER_PATTERN" <<< "$(head -1 "$file")"; then
               echo "Missing header in: $file"
               MISSING_HEADERS=1
             fi
