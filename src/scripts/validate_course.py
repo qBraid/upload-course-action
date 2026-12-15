@@ -57,6 +57,16 @@ class ImageLink(BaseModel):
     lightLogo: str
 
 
+class QuestionReferences(BaseModel):
+    """Question placements from notebooks, including occurrence suffixes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    MCQ: List[str] = Field(default_factory=list)
+    FRQ: List[str] = Field(default_factory=list)
+    CQ: Optional[List[str]] = None
+
+
 def _refuse_null(v: Any) -> Any:
     """Refuses an explicit null. The API refuses null for these keys, and
     dropping it would keep the stored value without telling the author."""
@@ -121,6 +131,7 @@ class Section(BaseModel):
     baseFilePath: Path
     kernelName: str
     kernelId: str
+    sectionQuestions: Optional[QuestionReferences] = None
 
     @field_validator("baseFilePath")
     @classmethod
@@ -147,6 +158,7 @@ class Chapter(BaseModel):
     chapterNumber: float
     kernelName: str
     kernelId: str
+    chapterQuestions: Optional[QuestionReferences] = None
     sections: Optional[List[Section]] = []
 
     @field_validator("baseFilePath")
@@ -204,6 +216,16 @@ class Course(BaseModel):
             payload["certificateSettings"] = self.certificateSettings.model_dump(
                 mode="json", exclude_none=True
             )
+        for chapter in payload["content"]:
+            items = [(chapter, "chapterQuestions")]
+            items.extend(
+                (section, "sectionQuestions") for section in chapter["sections"] or []
+            )
+            for item, key in items:
+                if item[key] is None:
+                    item.pop(key)
+                elif item[key]["CQ"] is None:
+                    item[key].pop("CQ")
         return payload
 
     @field_validator("deployedTo")

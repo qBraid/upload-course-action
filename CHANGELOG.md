@@ -34,6 +34,8 @@ uses: qBraid/upload-course-action@v0.1.0-beta
 - Added minimum versions for `certifi` (2026.10.18) and `urllib3` (2.8.0) in `pyproject.toml`. The action installs from `pyproject.toml`, so these minimums now protect the action at run time
 
 ### Fixed
+- Report invalid mapping JSON arrays and scalars as CLI validation errors without tracebacks or file changes.
+- Preserve `chapterQuestions` and `sectionQuestions` in deployment payloads instead of dropping them, so the API receives the references declared in `course.json`.
 - Fixed JSend response parsing in deploy and polling scripts to support `{status, data}` envelope format
 - Added guard in `action.yml` to fail early with a clear error when `course_custom_id` is empty after create/update step
 - Replaced silent `pass` with warning logs when API response parsing fails
@@ -44,6 +46,7 @@ uses: qBraid/upload-course-action@v0.1.0-beta
 - Treat active pre-existing kernels as a successful deploy outcome for rerun-safe custom kernel workflows
 
 ### Added
+- Add `prepare_question_copy.py` to apply a saved MCP copy mapping to destination notebooks and derive matching course question references, with preview, write, and check modes.
 - Unit tests for JSend response handling in course creation and polling
 - Forward the optional `certificateSettings` object (`enabled`, `criteria`, `templateId`) from `course.json` to the deploy payload, so an author can enable certificates and pick the certificate design (`qbraid`, `quera` or `qct`) at deploy time. Previously the validate step's model round-trip silently dropped it. An unknown template, an unknown key (such as `templateID`), a non-boolean `enabled`, a `criteria.value` that is a string, a boolean, infinite or negative, a completion value above 100, or an explicit `null` for `certificateSettings`, `criteria` or `templateId` fails validation with a field-level message naming the field; an absent object is omitted from the payload rather than sent as `null`, which the qBraid API refuses. The partner designs `quera` and `qct` need a grant on the course's organization, set by qBraid staff; without it the API answers `403 CERTIFICATE_TEMPLATE_NOT_ALLOWED` and the deploy fails
 - README section documenting `certificateSettings`: the fields, the available `templateId` values (`qbraid`, `quera`, `qct`) and which organizations may use each, and what an omitted field does on redeploy
